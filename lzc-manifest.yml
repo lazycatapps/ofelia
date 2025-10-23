@@ -1,0 +1,288 @@
+# app 的唯一 id,上架到商店需要保证不要冲突,尽量使用开发者自己的域名作为后缀.
+package: cloud.lazycat.app.liu.ofelia
+# app 的版本
+version: 0.3.19
+
+name: Ofelia
+keyword: ofelia, docker, scheduler, cron, job
+description: A docker job scheduler (aka. crontab for docker)
+
+# 软件名称,会显示在启动器之类的地方
+locales:
+  zh:
+    name: Ofelia 定时任务调度器
+    description: |
+      ## Ofelia - Docker 定时任务调度器
+
+      **官方网站：** https://github.com/mcuadros/ofelia
+      **仓库地址：** https://github.com/lazycatapps/ofelia.git
+
+      Ofelia 是一个现代化的、低资源占用的 Docker 环境任务调度器，基于 Go 语言开发，旨在替代传统的 cron。
+
+      **部署前提：**
+      1. 该应用依赖 dockge，请先部署 dockge 应用，才能使用 ofelia
+
+      默认启动新容器、观测的容器是 dockge 的，不会影响到 lzc-docker 的稳定性，请放心使用。
+
+      ## 工作模式
+
+      Ofelia 支持两种工作模式，通过环境变量 `MODE` 配置：
+
+      - **daemon（默认）**：通过配置文件 `config.ini` 定义任务，适合预定义的固定任务配置
+      - **docker**：自动读取所有容器的 Docker 标签来配置任务，适合动态容器环境
+
+      ## 主要功能
+
+      - ⏰ Docker 容器的定时任务调度
+      - 🏷️ 支持通过 Docker 标签或 INI 配置文件进行配置
+      - 🐳 默认读取所有 Docker 容器的标签进行配置
+      - 📝 提供三种不同的日志驱动
+      - 🔄 支持 job-exec（在运行中的容器内执行命令）
+      - 📅 支持 job-run（启动新容器执行任务）
+      - ⚡ 支持 job-local（在 Ofelia 容器内执行命令）
+      - 🎯 灵活的调度表达式支持
+
+      ## 使用方法
+
+      **Daemon 模式（默认）：**
+
+      1. 将配置文件放置在 `/lzcapp/var/config/config.ini` 中
+      2. 确保 Docker socket 可访问（应用已自动挂载）
+      3. 在配置文件中定义定时任务规则
+      4. 启动应用后，Ofelia 将自动按照配置执行定时任务
+
+      **Docker 模式：**
+
+      1. 修改环境变量 `MODE=docker`
+      2. 在需要执行定时任务的容器上添加 `ofelia.*` 标签
+      3. Ofelia 会自动监控并执行带标签的容器任务
+      4. 通过 `lzc-docker logs -f ofelia` 查看日志确认任务执行情况
+
+      ## 配置示例
+
+      **方式一：使用配置文件（daemon 模式）**
+
+      在 `config.ini` 文件中配置任务：
+
+      ```ini
+      [job-exec "my-scheduled-job"]
+      schedule = @daily
+      container = my-container
+      command = backup.sh
+      ```
+
+      **方式二：使用 Docker 标签（docker 模式）**
+
+      ```yaml
+      labels:
+        ofelia.enabled: "true"
+        ofelia.job-exec.datecron.schedule: "@every 5s"
+        ofelia.job-exec.datecron.command: "date"
+      ```
+
+      **Docker 模式测试示例：**
+
+      ```bash
+      # 启动测试容器
+      pg-docker run -it --rm --name=ofelia-test \
+          --label ofelia.enabled=true \
+          --label ofelia.job-exec.test-exec-job.schedule="@every 5s" \
+          --label ofelia.job-exec.test-exec-job.command="/bin/sh -c 'date >> /tmp/example'" \
+          alpine:latest sleep infinity
+
+      # 验证任务执行
+      pg-docker exec -it ofelia-test cat /tmp/example
+
+      # 查看 Ofelia 日志
+      lzc-docker logs -f ofelia
+      ```
+
+      ## 注意事项
+
+      - ⚠️ 应用需要访问 Docker socket 才能正常工作
+      - 📌 配置文件路径固定为 `/lzcapp/var/config/config.ini`
+      - 🔒 数据目录挂载在 `/lzcapp/var/data`
+      - 🔄 **Daemon 模式**：修改 `config.ini` 后需要重启应用才能生效
+      - 🔄 **Docker 模式**：新增或修改容器标签后，Ofelia 会自动检测并应用
+
+  en:
+    name: Ofelia Scheduler
+    description: |
+      ## Ofelia - Docker Job Scheduler
+
+      **Official Website:** https://github.com/mcuadros/ofelia
+      **Repository:** https://github.com/lazycatapps/ofelia.git
+
+      Ofelia is a modern and low footprint job scheduler for Docker environments, built on Go, that aims to be a replacement for the old fashioned cron.
+
+      **Deployment Prerequisites:**
+      1. This application depends on dockge. Please deploy the dockge application first before using ofelia
+
+      By default, it starts new containers and observes containers from dockge, which will not affect the stability of lzc-docker. Feel free to use it.
+
+      ## Working Modes
+
+      Ofelia supports two working modes, configurable via the `MODE` environment variable:
+
+      - **daemon (default)**: Define tasks via `config.ini` configuration file, suitable for predefined, fixed task configurations
+      - **docker**: Automatically read Docker labels from all containers to configure tasks, suitable for dynamic container environments
+
+      ## Main Features
+
+      - ⏰ Scheduled job execution for Docker containers
+      - 🏷️ Configuration via Docker labels or INI files
+      - 🐳 Reads labels of all Docker containers for configuration by default
+      - 📝 Three different logging drivers available
+      - 🔄 Support for job-exec (execute commands in running containers)
+      - 📅 Support for job-run (start new containers to run tasks)
+      - ⚡ Support for job-local (execute commands in Ofelia container)
+      - 🎯 Flexible scheduling expression support
+
+      ## Usage Instructions
+
+      **Daemon Mode (default):**
+
+      1. Place configuration file at `/lzcapp/var/config/config.ini`
+      2. Ensure Docker socket is accessible (automatically mounted by the app)
+      3. Define scheduled task rules in the configuration file
+      4. After starting the app, Ofelia will automatically execute scheduled tasks according to the configuration
+
+      **Docker Mode:**
+
+      1. Set environment variable `MODE=docker`
+      2. Add `ofelia.*` labels to containers that need scheduled tasks
+      3. Ofelia will automatically monitor and execute tasks for labeled containers
+      4. Check logs via `lzc-docker logs -f ofelia` to confirm task execution
+
+      ## Configuration Example
+
+      **Method 1: Using Configuration File (daemon mode)**
+
+      Configure tasks in `config.ini` file:
+
+      ```ini
+      [job-exec "my-scheduled-job"]
+      schedule = @daily
+      container = my-container
+      command = backup.sh
+      ```
+
+      **Method 2: Using Docker Labels (docker mode)**
+
+      Label format: `ofelia.<JOB_TYPE>.<JOB_NAME>.<JOB_PARAMETER>=<PARAMETER_VALUE>`
+
+      ```yaml
+      labels:
+        ofelia.enabled: "true"
+        ofelia.job-exec.datecron.schedule: "@every 5s"
+        ofelia.job-exec.datecron.command: "date"
+      ```
+
+      **Docker Mode Test Example:**
+
+      ```bash
+      # Start test container
+      pg-docker run -it --rm --name=ofelia-test \
+          --label ofelia.enabled=true \
+          --label ofelia.job-exec.test-exec-job.schedule="@every 5s" \
+          --label ofelia.job-exec.test-exec-job.command="/bin/sh -c 'date >> /tmp/example'" \
+          alpine:latest sleep infinity
+
+      # Verify task execution
+      pg-docker exec -it ofelia-test cat /tmp/example
+
+      # Check Ofelia logs
+      lzc-docker logs -f ofelia
+      ```
+
+      ## Notes
+
+      - ⚠️ The application requires access to Docker socket to work properly
+      - 📌 Configuration file path is fixed at `/lzcapp/var/config/config.ini`
+      - 🔒 Data directory is mounted at `/lzcapp/var/data`
+      - 🔄 **Daemon mode**: Application restart required after modifying `config.ini`
+      - 🔄 **Docker mode**: Container label changes are automatically detected and applied
+
+# 软件本身的 license
+license: https://github.com/mcuadros/ofelia?tab=MIT-1-ov-file#readme
+
+# 软件的主页,会在商店等地方体现
+homepage: https://github.com/mcuadros/ofelia
+
+# lpk 的作者,会在商店等地方体现
+author: liu
+
+# application 作为一个特殊的 container 运行，对应的 service 名称为固定的`app`， 其他 service 可以通过此名称与 app 进行通讯
+application:
+  #是否存在后台任务， 若存在则系统不会对此 app 进行主动休眠等操作
+  background_task: true
+
+  # 期望的 app 域名，如果系统中已经有对应域名则会提示用户选择其他域名。 最终 app 分配到的域名以/lzcapp/run/app.subdomain 为准
+  subdomain: ofelia
+
+  # diun 运行于后台，无需提供 Web 访问路由。
+  routes:
+    - /=file:///lzcapp/pkg/content/
+
+  depends_on:
+    - ofelia
+
+  public_path:
+    - /                         # 无需登录即可访问
+
+  # 是否启用多实例
+  multi_instance: false
+
+services:
+  ofelia:
+    # lzc-cli appstore copy-image mcuadros/ofelia:latest
+    image: registry.lazycat.cloud/liu/mcuadros/ofelia:871617c28def099a
+    environment:
+      # 启动模式，可以是 daemon 或者 docker
+      - MODE=daemon
+    binds:
+      - /lzcapp/var/config:/config
+      - /lzcapp/var/data:/data
+    setup_script: |
+      #!/bin/sh
+      set -eu
+
+      CONFIG_DIR="/config"
+      DEFAULT_DIR="/lzcapp/pkg/content/config"
+      VERSION_FILE="${CONFIG_DIR}/.ofelia_version"
+      CURRENT_VERSION="v0.3.19"
+      INSTALLED_VERSION=""
+
+      if [ -f "${VERSION_FILE}" ]; then
+        INSTALLED_VERSION=$(cat "${VERSION_FILE}")
+        echo "Detected installed version: ${INSTALLED_VERSION}"
+      fi
+
+      if [ -n "${INSTALLED_VERSION}" ] && [ "${INSTALLED_VERSION}" != "${CURRENT_VERSION}" ]; then
+        echo "Configuration upgrade detected from ${INSTALLED_VERSION} to ${CURRENT_VERSION}"
+      fi
+
+      INSTALLED_VERSION=""
+      if [ -f "${VERSION_FILE}" ]; then
+        INSTALLED_VERSION=$(cat "${VERSION_FILE}")
+        echo "Detected installed version: ${INSTALLED_VERSION}"
+      fi
+
+      if [ ! -f "${CONFIG_DIR}/config.ini" ] && [ -f "${DEFAULT_DIR}/config.ini" ]; then
+        cp -f "${DEFAULT_DIR}/config.ini" "${CONFIG_DIR}/config.ini"
+        echo "Initialized config.ini from defaults"
+      fi
+
+      echo "${CURRENT_VERSION}" > "${VERSION_FILE}"
+      if [ "${MODE}" == "daemon" ]; then
+        echo "Starting Ofelia in daemon mode"
+        exec ofelia daemon --config=/config/config.ini
+      else
+        echo "Starting Ofelia in docker mode"
+        exec ofelia daemon --docker
+      fi
+
+unsupported_platforms:
+  - ios
+  - android
+  - tvos
